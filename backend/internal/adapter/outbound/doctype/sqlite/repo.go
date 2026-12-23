@@ -15,9 +15,10 @@ import (
 const migration = "006_document_types"
 
 type definition struct {
-	Labels      textJSON `json:"labels"`
-	Description textJSON `json:"description"`
-	FieldGroups []string `json:"fieldGroups"`
+	Labels        textJSON `json:"labels"`
+	Description   textJSON `json:"description"`
+	FieldGroups   []string `json:"fieldGroups"`
+	FieldGroupIDs []string `json:"fieldGroupIds,omitempty"`
 }
 
 type textJSON struct {
@@ -168,6 +169,22 @@ func (r *Repo) Delete(ctx context.Context, id string) error {
 	return nil
 }
 
+// UsesGroup implements fieldgroup.Usage. A group is in use when a document type lists it.
+func (r *Repo) UsesGroup(ctx context.Context, groupID string) (bool, error) {
+	types, err := r.List(ctx)
+	if err != nil {
+		return false, err
+	}
+	for _, docType := range types {
+		for _, id := range docType.FieldGroups {
+			if id == groupID {
+				return true, nil
+			}
+		}
+	}
+	return false, nil
+}
+
 type scanner interface {
 	Scan(dest ...any) error
 }
@@ -185,6 +202,9 @@ func scanType(row scanner) (doctype.Type, error) {
 	docType.Labels = doctype.Text{De: def.Labels.De, En: def.Labels.En}
 	docType.Description = doctype.Text{De: def.Description.De, En: def.Description.En}
 	docType.FieldGroups = def.FieldGroups
+	if len(docType.FieldGroups) == 0 && len(def.FieldGroupIDs) > 0 {
+		docType.FieldGroups = def.FieldGroupIDs
+	}
 	if docType.FieldGroups == nil {
 		docType.FieldGroups = []string{}
 	}

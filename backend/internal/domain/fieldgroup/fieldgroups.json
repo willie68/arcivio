@@ -14,7 +14,7 @@
         "fields": [
             {
                 "name": "ID",
-                "valueType": "string",
+                "valueType": "text",
                 "labels": {
                     "de": "ID",
                     "en": "ID"
@@ -27,7 +27,7 @@
             },
             {
                 "name": "rootID",
-                "valueType": "string",
+                "valueType": "text",
                 "labels": {
                     "de": "Root ID",
                     "en": "Root ID"
@@ -40,7 +40,7 @@
             },
             {
                 "name": "parentID",
-                "valueType": "string",
+                "valueType": "text",
                 "labels": {
                     "de": "Parent ID",
                     "en": "Parent ID"
@@ -53,7 +53,7 @@
             },
             {
                 "name": "state",
-                "valueType": "string",
+                "valueType": "text",
                 "labels": {
                     "de": "Status",
                     "en": "Status"
@@ -66,7 +66,7 @@
             },
             {
                 "name": "createdAt",
-                "valueType": "date",
+                "valueType": "datetime",
                 "labels": {
                     "de": "Erstellt am",
                     "en": "Created at"
@@ -79,7 +79,7 @@
             },
             {
                 "name": "creator",
-                "valueType": "intref:user",
+                "valueType": "intref",
                 "labels": {
                     "de": "Erstellt von",
                     "en": "Created by"
@@ -92,7 +92,7 @@
             },
             {
                 "name": "updatedAt",
-                "valueType": "date",
+                "valueType": "datetime",
                 "labels": {
                     "de": "Aktualisiert am",
                     "en": "Updated at"
@@ -105,7 +105,7 @@
             },
             {
                 "name": "updater",
-                "valueType": "intref:user",
+                "valueType": "intref",
                 "labels": {
                     "de": "Aktualisiert von",
                     "en": "Updated by"
@@ -131,7 +131,7 @@
             },
             {
                 "name": "title",
-                "valueType": "string",
+                "valueType": "text",
                 "labels": {
                     "de": "Titel",
                     "en": "Title"
@@ -144,7 +144,7 @@
             },
             {
                 "name": "foreignID",
-                "valueType": "string",
+                "valueType": "text",
                 "labels": {
                     "de": "Foreign ID",
                     "en": "Foreign ID"
@@ -185,7 +185,7 @@
             },
             {
                 "name": "fulltext",
-                "valueType": "string",
+                "valueType": "text",
                 "labels": {
                     "de": "Volltext",
                     "en": "Fulltext"

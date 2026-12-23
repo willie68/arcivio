@@ -140,15 +140,20 @@ func (s *Service) Delete(ctx context.Context, id string) error {
 	return s.store.Delete(ctx, id)
 }
 
-// EnsureBuiltin stores each shipped field group that is not already present.
+// EnsureBuiltin stores each shipped field group and refreshes groups that
+// are already present, so readonly catalog definitions stay aligned.
 func (s *Service) EnsureBuiltin(ctx context.Context) error {
 	shipped, err := builtinGroups()
 	if err != nil {
 		return err
 	}
 	for _, group := range shipped {
+		group.Readonly = true
 		_, err := s.store.GetByID(ctx, group.ID)
 		if err == nil {
+			if err := s.store.Update(ctx, group); err != nil {
+				return err
+			}
 			continue
 		}
 		if !errors.Is(err, ErrNotFound) {
@@ -159,7 +164,6 @@ func (s *Service) EnsureBuiltin(ctx context.Context) error {
 		} else if !errors.Is(err, ErrNotFound) {
 			return err
 		}
-		group.Readonly = true
 		if err := s.store.Create(ctx, group); err != nil {
 			return err
 		}

@@ -1,88 +1,74 @@
+<p align="center">
+  <img src="frontend/src/assets/brand/lockup-light.png" alt="Arcivio" width="420">
+</p>
+
 # Arcivio
 
-**Work in progress.** Arcivio is an early-stage project. The public API, data formats and UI will change. Do not use it in production yet.
+Arcivio ist ein Dokumentenmanagement für kleine Büros und einzelne Arbeitsplätze. Es nimmt beliebige Dateien auf, ordnet sie frei definierbaren Dokumenttypen zu und bewahrt die geschäftsrelevanten Inhalte in einem Archiv. Die archivierten Fassungen lassen sich aus den Containern lesen und weitergeben.
 
-**WIP – kein Produktionseinsatz.** Arcivio ist ein SOHO-Dokumentenmanagementsystem in aktiver Entwicklung. Schnittstellen, Speicherformate und Oberfläche sind noch nicht stabil. Es gibt **keine Gewähr** für Vollständigkeit, Datensicherheit oder revisionssichere Archivierung.
+Eine Installation ist ein Programm. Der Server liefert die Oberfläche, die API und den Speicher. SQLite liegt in der Installation. Texterkennung, Volltext und Embeddings kommen von angeschlossenen Diensten.
 
-## Ziel
+Arcivio is a document system for small offices. One program stores files, document types and an append-only archive, with SQLite embedded in the installation.
 
-Kleines, selbsttragendes DMS für Einzelbüros und kleine Teams:
+## Arbeitsplatz
 
-- Ablage beliebiger Dateitypen
-- frei definierbare Dokumenttypen (Rechnung, Vertrag, Lohnabrechnung, …)
-- integriertes Append-Only-Archiv mit selbsttragenden Dokumenten
-- Volltext- und spätere KI-Suche
-- eigene Authentifizierung inkl. internem IdP, später SSO (Microsoft / Apple)
-- eine Binary: Go-Server und eingebettetes PrimeVue-Frontend
-- eingebettetes SQLite, keine externe Datenbank
+Nach der Anmeldung gibt es zwei Bereiche.
 
-OCR, Volltext-Extraktion und Embeddings kommen über **externe** Dienste, nicht ins Kernprodukt.
+Der **Client** ist die tägliche Arbeit: Ablagen, Eingang, Dokumente, Suche, Vorschau und Archivstatus.
 
-Der technische Entwurf steht in [PLAN.md](PLAN.md). Das ist ein Architekturplan, keine fertige Spezifikation und **keine Rechtsberatung**. GoBD-Tauglichkeit ist ein Designziel, keine Zertifizierung.
+Die **Einstellungen** pflegen Benutzer, Rollen, Ablagen, Dokumenttypen und Anbindungen. Änderungen gelten sofort.
 
-## Aktueller Stand (Phase 3, Feldgruppen und Dokumenttypen)
+Die Oberfläche spricht Deutsch und Englisch.
 
-Vorhanden:
+## Dokumente
 
-- Clean-/Hexagonal-Gerüst (Go 1.26, Chi, samber/do)
-- Health (`/livez`, `/readyz`), optional Metrics, Swagger unter `/swagger/`
-- eingebettetes SQLite (`storage.type: sqlite`), Nutzertabelle mit Loginname (eindeutig), Vorname, Name, E-Mail und letzter Anmeldung
-- interner OIDC-IdP unter `/auth` (Authorization Code + PKCE, Argon2id, RS256 JWT)
-- SPA (Vue 3 + PrimeVue Aura, DE/EN) unter `/`: App-Shell, Login, Konto, Passwortwechsel, Client-Dashboard, Einstellungen
-- `GET /api/v1/me` und `POST /api/v1/me/password` mit Bearer-Token
-- Benutzerverwaltung nur für Rolle `admin`: `GET /api/v1/users` (Seite, Sortierung, Präfix ab 3 Zeichen), `POST /api/v1/users` (Einmalpasswort), `PUT /api/v1/users/{id}`, Passwort-Reset, `DELETE /api/v1/users/{id}`
-- Rollenkatalog nur für Rolle `admin`: `GET /api/v1/roles` (technischer Name, Labels und Beschreibung auf Deutsch und Englisch). Ohne Admin-Rolle antwortet die API mit 403; die Einstellungsseite zeigt einen Hinweis und leitet nicht zur Anmeldung um
-- Feldgruppen nur für Rolle `admin`: `GET/POST /api/v1/field-groups`, `GET/PUT/DELETE /api/v1/field-groups/{id}`. Mitgelieferte Gruppen (`system`, `attachment`, `retention`) werden beim Start ergänzt und lassen sich nicht ändern oder löschen
-- Dokumenttypen nur für Rolle `admin`: `GET/POST /api/v1/document-types`, `GET/PUT/DELETE /api/v1/document-types/{id}`. Jeder Typ enthält die Feldgruppe System. Export und Import als JSON (`/api/v1/document-types/export`, `/import/preview`, `/import`) übertragen Typen und abhängige Feldgruppen mit ID, ohne die Definitionen der Systemfeldgruppen. Gleiche ID oder ein schon vergebener technischer Name werden nur nach Nachfrage übernommen
+Eine **Ablage** ist ein Verzeichnis. Darin liegen die Dokumente dieser Ablage, ihr Index, abgeleitete Dateien und das Archiv. Das Verzeichnis lässt sich kopieren und an einer anderen Installation einhängen. Nach dem Einhängen sind die Dokumente nutzbar. Die Typkopien in der Ablage lassen sich in den Katalog übernehmen.
 
-Noch nicht vorhanden (geplant): Settings-Masken Ablagen und externe Systeme, Aufbewahrung und Archivpflicht am Typ, Dokumentablage, Archiv-Volumes, Auditlog, Suche, feingranulares RBAC, Blob-Anzeige, optionale At-Rest-Verschlüsselung, SSO (Entra/Apple).
+**Feldgruppen** bündeln Felder, die mehrere Dokumentarten gemeinsam haben, zum Beispiel Belegnummer, Betrag oder Parteien. Ein **Dokumenttyp** setzt solche Gruppen in eine feste Reihenfolge zusammen. Die Gruppe System gehört zu jedem Typ. Mitgeliefert werden System, Anhang und Aufbewahrung. Eine Feldgruppe, die ein Typ noch verwendet, lässt sich nicht löschen.
 
-## Mitmachen
+Felder haben einen der Werttypen `bool`, `int`, `decimal`, `double`, `text`, `multiline`, `datetime`, `intref` und `file`. `intref` verweist auf ein internes Objekt, `file` auf eine Datei in der Ablage.
 
-Forks und Weiterentwicklung sind ausdrücklich erwünscht. Issues und Pull Requests gerne auf [github.com/willie68/arcivio](https://github.com/willie68/arcivio).
+Jedes Feld ist entweder **archival** oder **fluid**. Archival sind die Inhalte, die zur aufbewahrten Fassung gehören: Originaldatei, geschäftliche Festschreibungen, Aufbewahrung. Eine Änderung daran erzeugt eine neue Version. Fluid sind Ableitungen: erkannter Text, Embeddings, Vorschaubilder und vorbereitete PDF-Ansichten. Sie lassen sich ersetzen. Das Archivsiegel bleibt dabei unverändert.
 
-Änderungen an Forks liegen bei den jeweiligen Autorinnen und Autoren. Der ursprüngliche Autor übernimmt dafür keine Verantwortung.
+## Archiv
 
-## Lokal starten
+Das Archiv einer Ablage besteht aus Volumes, die nur am Ende wachsen. Jede archivierte Version ist ein selbsttragendes Objekt: Identität, Typ zum Archivzeitpunkt, archival Felder, Originaldatei und Prüfsumme. Zum Lesen dieser Fassung reichen die Container.
 
-Voraussetzungen: Go 1.26+, für das Frontend-Rebuild Node.js (optional, die SPA liegt bereits in `backend/pkg/web/client`).
+Löschen hängt einen Löschsatz an das offene Volume. Alte Volumes bleiben unverändert. Abgeschlossene Volumes werden versiegelt und signiert. Die Wiederherstellung liest die Volumes in Reihenfolge und blendet gelöschte Fassungen aus.
 
-```text
-cd backend
-go test ./...
-go run ./cmd/service -c ./configs/service_local.yaml
-```
+Aufbewahrungsfristen und Zurückstellungen gehören zum Dokument. Steuerrelevante Löschungen laufen über ein Vier-Augen-Prinzip.
 
-Mit der lokalen Beispielconfig (`backend/configs/service_local.yaml`):
+## Suche und Vorschau
 
-- HTTP (Health/Metrics): [http://127.0.0.1:9480/livez](http://127.0.0.1:9480/livez)
-- HTTPS (API/UI): [https://127.0.0.1:9443/](https://127.0.0.1:9443/) — Testzertifikat, Browser-Warnung ist erwartet
+Ein Suchfeld deckt Volltext, Phrasen, Platzhalter, Verknüpfungen, Felder und Bereiche ab. Ein zweiter Modus sucht über Embeddings. Jede Ablage hat einen eigenen Index. Eine Suche kann eine Ablage oder alle eingehängten Ablagen betreffen.
 
-Beim ersten Start (leere Nutzertabelle) legt der Dienst den User `admin` mit Passwort `admin` an. Die SPA verlangt danach einen Passwortwechsel (mindestens 8 Zeichen, ungleich dem alten). `/api/v1/*` ohne JWT antwortet mit 401. Bootstrap zurücksetzen: `backend/data/arcivio.db` löschen und den Dienst neu starten.
+Bilder und PDF zeigt Arcivio direkt. E-Mail und Office-Dateien werden als PDF vorbereitet und als fluides Attribut abgelegt. Das Original bleibt unverändert.
 
-Konfiguration über `-c` oder Standarddatei unter dem Benutzer-Configverzeichnis. Platzhalter `${name}` kommen aus der Umgebung. Laufzeitdaten liegen unter `data/` (nicht im Git).
+## Zugang und Nachweis
 
-Frontend neu bauen (landet in `backend/pkg/web/client`):
+Lokale Konten verwenden Argon2id. Arcivio ist selbst der OpenID-Provider: Authorization Code mit PKCE, Access-Token als RS256-JWT. Dieselben Token entstehen nach einer Anmeldung über Microsoft Entra ID oder Sign in with Apple.
 
-```text
-cd frontend
-npm install
-npm run build
-```
+Vier Rollen steuern den Zugang: Administrator, Archivar, Sachbearbeiter und Leser.
 
-Oder `scripts/build.cmd` (Frontend, Swagger, Binary).
+Fachliche Vorgänge schreibt Arcivio in ein eigenes Audit-Archiv mit Hash-Kette. Nur Administratoren sehen es. Das liefert technische Nachvollziehbarkeit für eine ordnungsgemäße Aufbewahrung. Verfahrensdokumentation bleibt organisatorisch. Hardware-WORM und TR-ESOR liegen außerhalb des Produkts.
 
-Frontend-Dev (Vite, Port 5173) braucht denselben laufenden Go-Dienst; `/auth` und `/api` werden nach `https://127.0.0.1:9443` geproxyt:
+## Schutz und Betrieb
 
-```text
-cd frontend
-npm run dev
-```
+Verschlüsselung gilt pro Ablage und wird bei der Anlage entschieden. Mit Masterpasswort ist das Ablageverzeichnis verschlüsselt (AES-256-GCM; der Schlüssel ist mit dem Passwort sowie ML-KEM-768 und X25519 gewrappt). Ohne Passwort bleibt das Verzeichnis lesbar, damit es sich einfach kopieren lässt. Die Instanzdaten und das Audit liegen davon getrennt.
 
-Dann [http://localhost:5173/](http://localhost:5173/).
+Der Betrieb braucht eine eingebettete SQLite-Datei. Konfiguration liegt in YAML. Health, Metriken und die OpenAPI-Beschreibung gehören zum Dienst. Beim ersten Start entsteht das Konto `admin`; das Passwort muss bei der ersten Anmeldung geändert werden. Die Instanz legt dann die Ablage Default an.
 
-## Lizenz und Haftung
+## Dokumentation
 
-[MIT License](LICENSE) — Copyright 2026 Wilfried Klaas.
+- [PLAN.md](PLAN.md): Entwurf der Architektur
+- [docs/status.md](docs/status.md): Entwicklungsstand im Quellbaum
+- [docs/development.md](docs/development.md): Bauen, Tests und lokaler Start
+- [docs/](docs/): Übersicht der weiteren Dokumente
 
-Die Software wird **unverändert („as is“)** bereitgestellt, ohne Gewährleistung. Soweit gesetzlich zulässig, haftet der Autor nicht für Schäden aus Nutzung, Nichtnutzung oder Weiterentwicklung — auch nicht beim eigenen Einsatz. Zwingende gesetzliche Haftung bleibt unberührt.
+Issues und Pull Requests auf [github.com/willie68/arcivio](https://github.com/willie68/arcivio). Änderungen an Forks liegen bei den jeweiligen Autorinnen und Autoren.
+
+## Lizenz
+
+[MIT License](LICENSE), Copyright 2026 Wilfried Klaas.
+
+Die Software wird unverändert bereitgestellt, ohne Gewährleistung. Soweit gesetzlich zulässig, haftet der Autor für Schäden aus Nutzung oder Weiterentwicklung nur im gesetzlich zwingenden Umfang.

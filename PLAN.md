@@ -1,75 +1,13 @@
-# Arcivio – SOHO Dokumentenmanagement
+# Arcivio – Entwurf
 
 Architektur- und Umsetzungsplan: selbsttragendes SOHO-DMS mit Go-Backend, PrimeVue-Frontend, eingebettetem Speicher, eigener AuthN/AuthZ inkl. SSO sowie integriertem, signierbarem Append-Only-Archiv und Bleve (Volltext + Vektoren).
 
-## Aktueller Stand (2026-10-05)
-## Aktueller Stand (2026-10-04)
-
-**Phase 1 (Gerüst) und Phase 2 Auth lokal sind fachlich erfüllt.** **Phase 3 UI-Gerüst ist erfüllt**; die Settings-Masken Benutzer, Rollen, Feldgruppen und Dokumenttypen sind da. Ablagen und externe Systeme sind noch Platzhalter. Feingranular-RBAC an der API fehlt noch; Benutzer-, Rollen-, Feldgruppen- und Dokumenttypen-API prüfen die Rolle `admin`.
-**Phase 1 (Gerüst) und Phase 2 Auth lokal sind fachlich erfüllt.** **Phase 3 UI-Gerüst ist erfüllt**; die Settings-Masken Benutzer, Rollen, Feldgruppen und Typen sind da. Ablagen und externe Systeme sind noch Platzhalter. Feingranular-RBAC an der API fehlt noch; Benutzer-, Rollen-, Feldgruppen- und Dokumenttypen-API prüfen die Rolle `admin`. Die Go-Tests decken die Fehlerpfade dieser APIs ab. `revive` mit `backend/revive.toml` meldet keine Warnungen.
-
-Vorhanden:
-
-- Go-Modul `github.com/willie68/arcivio`, Servicename `arcivio`, Go 1.26
-- Repo-Layout: `backend/` (Go), `frontend/` (Vite/Vue), `bruno/`, `scripts/`
-- Clean/Hexagonal: `backend/cmd/service`, `backend/internal/bootstrap`, `backend/internal/config`, `backend/internal/infrastructure/{shttp,health,logging}`, `backend/internal/adapter/inbound/http/{api,apiv1,auth,idp,users,roles,fieldgroups,doctypes}`
-- YAML-Config (`-c`, `${}`, `secretfile`), Logging inkl. GELF/VictoriaLogs, OTEL, Prometheus
-- Outbound `adapter/outbound/store` mit `type: sqlite` (`modernc.org/sqlite`) und `adapter/outbound/identity/sqlite` (Tabelle `users`: Loginname eindeutig, Vorname, Name, E-Mail, `last_login`)
-- Domain `identity` (User, Argon2id, Bootstrap, Passwortwechsel, CreateUser, UpdateUser, DeleteUser, LastLogin bei erfolgreichem Login); Rollenprüfung über Domain `roles`
-- Domain `roles`: fester Katalog `admin`, `archivist`, `clerk`, `reader` mit Labels und Kurzbeschreibung auf Deutsch und Englisch
-- Domain `idp`: interner OIDC-IdP (Authorization Code + PKCE S256, RS256 JWT, JWKS)
-- HTTP `/auth` (Discovery, JWKS, authorize, login, change-password, token, userinfo, logout); JWT nur auf `/api/v1`
-- `GET /api/v1/me` (Loginname, Vorname, Name, E-Mail, `lastLogin`), `POST /api/v1/me/password`
-- Benutzer-API (nur Rolle `admin`): `GET /api/v1/users` (Seite, Sortierung, Präfixfilter ab 3 Zeichen), `POST /api/v1/users` (Einmalpasswort), `PUT /api/v1/users/{id}`, `POST /api/v1/users/{id}/password-reset`, `DELETE /api/v1/users/{id}`
-- Rollen-API (nur Rolle `admin`, Claim `roles` im Access-Token): `GET /api/v1/roles`. Fehlende Rolle antwortet mit 403, nicht mit einer neuen Anmeldung.
-- Stub-Domain `internal/domain/document` (Port `Store.Ping`, Use Case `Status`)
-- Vue 3 + PrimeVue 4 Aura + Vite + Vue Router + vue-i18n (`de`/`en` nach Browser) in `frontend/`
-- `scripts/build.cmd` baut zuerst das Frontend nach `backend/pkg/web/client`, danach das Binary
-- SPA unter HTTPS `/` und `/client/`; Login mit Lockup-Logo, Pflichtwechsel, OIDC-Callback
-- App-Shell: Header (Marke + Zahnrad/Hilfe/Benutzer), Client-Bereich, Footer (Copyright→README, GitHub)
-- Client-Bereich umschaltbar: **Arcivio Client** (Start) und **Arcivio Einstellungen** (Zahnrad bleibt eingedrückt)
-- Benutzer-Menü: Mein Konto (Dialog mit Loginname, Vorname, Name, E-Mail, LastLogin), Passwort ändern (Dialog im Client-Bereich), Info, Logout
-- Client-Start: Dashboard mit Filter und einklappbaren Bereichen Useraktionen (leer = zu), Ablagen/Ordner (Default, Auditlog, Eingang), Status (Platzhalterzahlen)
-- Einstellungen: Baum links inkl. Filter, Seite in der Mitte, Hilfe rechts ein-/ausklappbar (zu: nur „?“); live, ohne Save
-- Settings-Blatt Benutzer: paginierte, sortierbare Tabelle, Präfixfilter, Anlegen, Bearbeiten, Passwort-Reset und Löschen. Rollen stehen mit Anzeigenamen. Blatt Rollen: Tabelle mit technischem Namen und Labels (de/en); die selektierte Zeile schreibt die Beschreibung in die Hilfespalte. Blatt Feldgruppen: CRUD der Definitionen, schreibgeschützte Systemgruppen. Blatt Typen: Zusammensetzung aus Feldgruppen, Export/Import als JSON. Platzhalter: Ablagen, externe Systeme
-- Settings-Blatt Benutzer: paginierte, sortierbare Tabelle, Präfixfilter, Anlegen, Bearbeiten, Passwort-Reset und Löschen. Rollen stehen mit Anzeigenamen. Blatt Rollen: Tabelle mit technischem Namen und Labels (de/en); die selektierte Zeile schreibt die Beschreibung in die Hilfespalte. Blatt Feldgruppen und Blatt Typen: CRUD der Definitionen. Platzhalter: Ablagen, externe Systeme
-- Vite-Dev (`npm run dev`, Port 5173) proxyt `/auth`, `/api`, `/swagger`, `/livez`, `/readyz` zum Go-HTTPS
-- Health `/livez` `/readyz`, Swagger `/swagger/` (`/me`), `data/` und `frontend/node_modules/` gitignored
-- JWT aktiv (`auth.type: jwt`); Signaturprüfung über den IdP-Verifier
-- Bruno-Collection `arcivio` (Health + Auth Discovery/JWKS/`/me` unauth)
-- Workspace `Arcivio.code-workspace`; `scripts/build.cmd` schreibt `backend/bin/arcivio.exe`
-
-Vorlagenreste (Tenant, Bruno-Address, Postman, `gomicro`-Namen) sind entfernt. `pkg/pmodel` und `pkg/client` existieren nicht (Address-Client bewusst entfernt, pmodel nie mitkopiert).
-
-Nächster Schritt: **Ablagen** (anlegen, Pfad, optionales Masterpasswort nur bei Create, Typ-Zuordnung n:m). Der Typenkatalog in der Instanz ist da; Typkopie in der Ablage und Dokumente fehlen noch. RBAC-Durchsetzung mit den ersten Fach-APIs; OIDC Entra/Apple bleibt Phase 10.
-
-## Offene Arbeitspakete
-
-- [x] go-micro (Clean/Hexagonal) nach Arcivio kopieren, Address-Demo entfernen, PrimeVue in `backend/pkg/web/client`
-- [x] Vorlagenreste: Tenant-Pflicht/Claims entfernt, Bruno ohne Address-Vars, Docker/Makefile-Binary `arcivio`
-- [x] Interner IdP: lokale Nutzer (Argon2id), OIDC Code+PKCE, JWT-Validierung, Bootstrap-Admin + Pflichtwechsel
-- [x] UI-Gerüst: App-Shell, Aura, i18n DE/EN, Client/Einstellungen-Toggle, User-Menü, Settings-Baum mit 5 Platzhalterseiten
-- [ ] Settings-Masken live ohne Save (Benutzer, Rollen, Feldgruppen und Typen sind da; Ablagen und externe Systeme fehlen)
-- [x] Feldgruppen-CRUD: Instanz-SQLite `field_groups`, API `/api/v1/field-groups`, Einstellungsblatt unter Dokumenttypen. Mitgelieferte Gruppen aus `fieldgroups.json` werden beim Start ergänzt und sind `readonly`
-- [ ] Settings-Masken live ohne Save (Benutzer, Rollen, Feldgruppen und Typen sind da; Ablagen und externe Systeme fehlen)
-- [x] Feldgruppen-CRUD: Instanz-SQLite `field_groups`, API `/api/v1/field-groups`, Einstellungsblatt unter Dokumenttypen
-- [x] Dokumenttypen-CRUD: Instanz-SQLite `document_types`, API `/api/v1/document-types`, geordnete Feldgruppen-IDs; eine benutzte Feldgruppe lässt sich nicht löschen
-- [x] Backend-Tests für die Fehlerpfade von Dokumenttypen, Feldgruppen, Benutzern und IdP; revive ohne Warnungen
-- [ ] Ablagen (Stores): selbsttragendes Verzeichnis pro Ablage, Default-Store beim ersten Start, optionales Masterpasswort nur bei Anlage
-- [ ] RBAC an der API durchsetzen (Benutzer-API prüft `admin`; Permissions `document.create` etc. fehlen)
-- [ ] Dokumenttypen: geordnete Zusammensetzung, feste System-Gruppe und JSON-Export/Import sind da. Offen: Felder archival vs. fluid, Zuordnung Typ↔Ablage n:m, Typkopie (aufgelöstes Schema) in der Ablage beim ersten Ablegen
-- [ ] Selbsttragende DOC-Envelopes, Löschen per DEL-Record im aktuellen Volume (alte Container unverändert), Restore, Siegel/Signatur
-- [ ] Auditlog: bereichsweise YAML-Schalter, AUDIT-Envelopes im Auto-Store `_audit`, Admin-Einsicht, Hash-Kette, keine Rekursion
-- [ ] Optionale At-Rest-Verschlüsselung **pro Ablage** (Masterpasswort bei Anlage); ohne Passwort bleibt das Verzeichnis offen; ML-KEM-Hybrid + AES-256-GCM
-- [ ] Extractor-Adapter, Bleve FTS mit KV-Attributen, Query-Parser (Phrase, Wildcard, AND/OR, Range, Klammern), Vector/Hybrid
-- [ ] Blobview: native Image/PDF; Outbound-Render wandelt EML/MSG/Office nach PDF als fluides File-Attribut; Frontend PDF-Anzeige
-- [ ] PrimeVue: Ablage, Typen, Suche (ein Suchfeld), Archiv-Status, Audit-Store (Admin), Benutzerverwaltung, Blobview
-- [ ] Hilfesystem: kontextsensitive Hilfe DE/EN in der SPA; bis dahin verweist „?“ auf die GitHub-README
+Das Produkt steht in der [README](README.md). Was davon im Quellbaum läuft, steht in [docs/status.md](docs/status.md). Dieses Dokument ist der Entwurf, kein Ist-Zustand.
 
 ## Annahmen
 
 - **Projektname:** Arcivio (Go-Modul `github.com/willie68/arcivio`)
-- **Pfad:** `H:\privat\git-sourcen\Arcivio`
+- **Pfad:** Repository-Wurzel `arcivio`
 - **Archiv:** pragmatisch **GoBD-tauglich** (Unveränderbarkeit softwareseitig, Hash, Signatur, Audit, Aufbewahrung) – **kein** BSI TR-ESOR
 - **SSO:** lokale Konten plus **OIDC** für **Microsoft Entra ID** und **Sign in with Apple**; macOS-Kerberos/Open Directory später optional
 - **Go-Gerüst:** erledigt – Kopie der damaligen `go-micro`-Clean/Hexagonal-Struktur, Address-Demo entfernt

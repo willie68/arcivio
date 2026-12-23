@@ -162,7 +162,10 @@ func TestEnsureBuiltinImportsMissingGroups(t *testing.T) {
 			creator = field
 		}
 	}
-	assert.Equal(t, models.TypeIntRef("user"), creator.ValueType)
+	assert.Equal(t, models.ValueTypeIntRef, creator.ValueType)
+	for _, field := range system.Fields {
+		assert.True(t, ValidValueType(field.ValueType), field.Name)
+	}
 
 	before, err := st.List(context.Background())
 	require.NoError(t, err)
@@ -170,6 +173,34 @@ func TestEnsureBuiltinImportsMissingGroups(t *testing.T) {
 	after, err := st.List(context.Background())
 	require.NoError(t, err)
 	assert.Len(t, after, len(before))
+}
+
+func TestEnsureBuiltinRefreshesShippedValueTypes(t *testing.T) {
+	st := newMemStore()
+	require.NoError(t, st.Create(context.Background(), FieldGroup{
+		ID:       SystemGroupID,
+		Name:     "system",
+		Readonly: true,
+		Fields: []Field{
+			{Name: "ID", ValueType: "string", Mandatory: true},
+			{Name: "createdAt", ValueType: "date", Mandatory: true},
+			{Name: "creator", ValueType: "intref:user", Mandatory: true},
+		},
+	}))
+	svc := New(st)
+	require.NoError(t, svc.EnsureBuiltin(context.Background()))
+
+	system, err := st.GetByID(context.Background(), SystemGroupID)
+	require.NoError(t, err)
+	require.NotEmpty(t, system.Fields)
+	byName := map[string]string{}
+	for _, field := range system.Fields {
+		byName[field.Name] = field.ValueType
+		assert.True(t, ValidValueType(field.ValueType), field.Name)
+	}
+	assert.Equal(t, models.ValueTypeText, byName["ID"])
+	assert.Equal(t, models.ValueTypeDateTime, byName["createdAt"])
+	assert.Equal(t, models.ValueTypeIntRef, byName["creator"])
 }
 
 func TestReadonlyGroupRejectsChange(t *testing.T) {

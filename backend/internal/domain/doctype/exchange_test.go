@@ -171,7 +171,7 @@ func exchangeService(t *testing.T) (*Service, *fieldgroup.Service) {
 		ID:       fieldgroup.SystemGroupID,
 		Name:     "system",
 		Readonly: true,
-		Fields:   []fieldgroup.Field{{Name: "ID", ValueType: "string", Mandatory: true}},
+		Fields:   []fieldgroup.Field{{Name: "ID", ValueType: "text", Mandatory: true}},
 	}))
 	groups := fieldgroup.New(store)
 	return New(newMemStore(), groups), groups
